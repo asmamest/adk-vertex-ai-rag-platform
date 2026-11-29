@@ -147,4 +147,8 @@ def update_rag_corpus(
         
         
     
+# Create FunctionTools from the functions for the RAG corpus management tools
+create_corpus_tool = FunctionTool(create_rag_corpus)
+update_corpus_tool = FunctionTool(update_rag_corpus)
+
     

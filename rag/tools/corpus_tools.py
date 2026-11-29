@@ -85,3 +85,66 @@ def create_rag_corpus(
             "message": f"Failed to create RAG corpus '{display_name}' : {str(e)}"
         }
     
+
+def update_rag_corpus(
+    corpus_id: str,
+    display_name: Optional[str] = None,
+    description: Optional[str] = None
+) -> Dict[str, Any] :
+    """
+    Updates an existing RAG corpus with new display name and/or description.
+    
+    Args:
+        corpus_id: The ID of the coprus to update 
+        display_name: New display name for the corpus 
+        description: New description for the corpus 
+        
+    Returns:
+         A dictionary containing the update result:
+        - status: "success" or "error"
+        - corpus_name: The full resource name of the updated corpus
+        - corpus_id: The ID of the corpus
+        - display_name: The updated display name
+        - description: The updated description
+        - error_message: Present only if an error occurred
+    """
+    
+    try: 
+        # Construct full corpus name 
+        corpus_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}"
+        
+        # Get the existing corpus 
+        corpus = rag.get_corpus(corpus_name)
+        
+        # Update fields if provided 
+        if display_name:
+            corpus.display_name = display_name
+        if description:
+            corpus.description = description
+        
+        # Apply updates 
+        updated_corpus = rag.update_corpus(
+            corpus=corpus,
+            update_mask=["display_name","description"]
+        )
+        
+        return{
+            "status": "success",
+            "corpus_name":updated_corpus.name,
+            "corpus_id": corpus_id,
+            "display_name": updated_corpus.updated_name,
+            "description": updated_corpus.description,
+            "message": f"Successfully updated Rag corpus '{corpus_id }'"
+        }
+        
+    except Exception as e:
+        return{
+            "status": "error",
+            "corpus_id": corpus_id,
+            "error_message": str(e),
+            "message": f"Failed to update RAG corpus: {str(e)}"
+        }
+        
+        
+    
+    

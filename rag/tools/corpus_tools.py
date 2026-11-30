@@ -145,10 +145,71 @@ def update_rag_corpus(
             "message": f"Failed to update RAG corpus: {str(e)}"
         }
         
+def list_rag_corpora() -> Dict[str, Any]:
+    """
+    Lists all RAG corpora in the current project and location.
+    
+    Returns:
+        A dictionary containing the list of corpora: 
+            - status: "success" or "error" 
+            - corpora: List of corpus objects with id, name, and display_name
+            - count: Number of corpora found
+            - error_message: Present only if an error occured
+        """
+    try:
+            corpora = rag.list_corpora()
+            
+            corpus_list = []
+            for corpus in corpora:
+                corpus_id = corpus.name.split('/')[-1]
+                
+                # Get corpus status 
+                status = None
+                if hasattr(corpus, "corpus_status") and hasattr(corpus.corpus_status, "state"):
+                    status = corpus.corpus_status.state
+                elif hasattr(corpus, "corpusStatus") and hasattr(corpus.corpusStatus, "state"):
+                    status = corpus.corpusStatus.state
+                
+                # Make an explicit API call to count files 
+                files_count = 0
+                try:
+                    # List all files to get the count
+                    files_response = rag.list_files(corpus_name=corpus.name)
+                    
+                    if hasattr(files_response, "rag_files"):
+                        files_count= len(files_response.rag_files)
+                except Exception:
+                    # If counting files fails, continue with zero count 
+                    pass 
+                corpus_list.append({
+                    "id": corpus_id,
+                    "name": corpus.name,
+                    "display_name": corpus.display_name,
+                    "descriptioon": corpus.description if hasattr(corpus, "description") else None,
+                    "create_time": str(corpus.create_time) if hasattr(corpus, "create_time") else None,
+                    "files_count": files_count,
+                    "status": status 
+                })
+            return {
+                "status": "success",
+                "corpora": corpus_list,
+                "count": len(corpus_list),
+                "message": f"Found {len(corpus_list)} RAG corpora"
+            }
+            
+    except Exception as e:
+            return {
+                "status": "error",
+                "error_message": str(e),
+                "message": f"Failed to list RAG corpora: {str(e)}"
+            }
+            
+    
         
     
 # Create FunctionTools from the functions for the RAG corpus management tools
 create_corpus_tool = FunctionTool(create_rag_corpus)
 update_corpus_tool = FunctionTool(update_rag_corpus)
+list_corpus_tool = FunctionTool(list_rag_corpora)
 
     

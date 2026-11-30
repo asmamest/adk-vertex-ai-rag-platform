@@ -313,6 +313,52 @@ def delete_rag_corpus(corpus_id: str) -> Dict[str, Any]:
             "error_message": str(e),
             "message": f"Failed to delete RAG corpus: {str(e)}"
         }
+        
+# Function for importing documents into a RAG corpus 
+def import_document_to_corpus(
+    corpus_id:str,
+    gcs_uri: str
+) -> Dict[str, Any]:
+    """
+    Imports a document from Google cloud Storage into a RAG corpus.
+    Uses the minimal required parameters to avoid any compatibility issues.
+    
+    Args:
+        corpus_id: The ID of the corpus to import the document into 
+        gcs_uri: GCS path of the document to import (gs://bucket-name/file-name)
+        
+    Returns:
+        A dictionary containing:
+            - status: "success" or "error" 
+            - corpus_id: The ID of the corpus
+            - message: Status message
+    """
+    try:
+        # Construct full corpus name
+        corpus_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}"
+        
+        # Import document with minimal configuration
+        # Use the most basic form of the API call to avoid parameter issues
+        result = rag.import_files(
+            corpus_name,
+            [gcs_uri] # Single path in a list
+        )
+        
+        # Return success result 
+        return {
+            "status": "success",
+            "corpus_id": corpus_id,
+            "message": f"Successfully imported document {gcs_uri} to corpus '{corpus_id}'"
+        }
+        
+    except Exception as e:
+        return {
+            "status": "error",
+            "corpus_id": corpus_id,
+            "error_message": str(e),
+            "message": f"Failed to import document: {str(e)}"
+        }
+    
        
         
     
@@ -322,3 +368,4 @@ update_corpus_tool = FunctionTool(update_rag_corpus)
 list_corpus_tool = FunctionTool(list_rag_corpora)
 get_corpus_tool = FunctionTool(get_rag_corpus)
 delete_corpus_tool = FunctionTool(delete_rag_corpus)
+import_document_tool = FunctionTool(import_document_to_corpus)

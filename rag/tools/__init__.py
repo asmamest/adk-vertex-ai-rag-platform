@@ -9,5 +9,6 @@ from .corpus_tools import (
     list_corpus_tool,
     get_corpus_tool,
     delete_corpus_tool,
+    import_document_tool,
     
 )

@@ -204,6 +204,83 @@ def list_rag_corpora() -> Dict[str, Any]:
                 "message": f"Failed to list RAG corpora: {str(e)}"
             }
             
+def get_rag_corpus(corpus_id: str) -> Dict[str, Any]:
+    """
+    Retrieves details of a specific RAG corpus. 
+    
+    Args:
+        corpus_id: The ID of the corpus to retrieve
+        
+    Returns: 
+        A dictionary containing the corpus details:
+            - status: "success" or "error"
+            - corpus: Detailed information about the corpus
+            - files_count: Number of files in the corpus 
+            - error_message: Present only if an error occured
+    """
+    try:
+        # Construct full corpus name 
+        corpus_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}"
+        
+        # Get the corpus 
+        corpus = rag.get_corpus(name= corpus_name)
+        
+        # Get corpus status
+        status = None
+        if hasattr(corpus, "corpus_status") and hasattr(corpus.corpus_status, "state"):
+            status = corpus.corpus_status.state
+        elif hasattr(corpus, "corpusStatus") and hasattr(corpus.corpusStatus, "state"):
+            status= corpus.corpusStatus.state
+        
+        # Make an explicit API call to count files 
+        files_count = 0
+        try:
+            # List all files to get the count
+            files_response = rag.list_files(corpus_name= corpus_name)
+            
+            if hasattr(files_response, "rag_files"): 
+                files_count = len(files_response.rag_files)
+        except Exception as file_error:
+            # If counting files fails, log but continue with zero count 
+            print(f"Warning: could not count files: {str(file_error)}")
+        
+        # Extract basic information
+        corpus_details = {
+            "id": corpus_id,
+            "name": corpus.name,
+            "display_name": corpus.display_name,
+            "description": corpus.description if hasattr(corpus, "dscription") else None,
+            "create_time": str(corpus.create_time) if hasattr(corpus, "create_time") else None,
+            "update_time": str(corpus.update_time) if hasattr(corpus, "update_time") else None,
+            "files_count": files_count,
+            "state": status
+        }
+        
+        # Include raw API response data for transparency 
+        raw_data = {}
+        if hasattr(corpus, "to_dict"):
+            raw_data = corpus.to_dict()
+        elif hasattr(corpus, "__dict__"):
+            raw_data = {k: v for k, v in corpus.__dict__.items() if not k.startswitch('_')}
+            
+        if raw_data:
+            corpus_details["raw_api_data"] = raw_data
+        
+        return {
+            "status": "success",
+            "corpus": corpus_details,
+            "files_count": files_count,
+            "message": f"Successfully retrieved RAG corpus '{corpus_id}' with {files_count} files"
+        }
+    except Exception as e :
+        return {
+            "status": "error",
+            "corpus_id": corpus_id,
+            "error_message": str(e),
+            "message": f"Failed to retrieve RAG corpus: {str(e)}"
+        }
+        
+                
     
         
     
@@ -211,5 +288,5 @@ def list_rag_corpora() -> Dict[str, Any]:
 create_corpus_tool = FunctionTool(create_rag_corpus)
 update_corpus_tool = FunctionTool(update_rag_corpus)
 list_corpus_tool = FunctionTool(list_rag_corpora)
-
+get_corpus_tool = FunctionTool(get_rag_corpus)
     

@@ -10,6 +10,7 @@ from .corpus_tools import (
     get_corpus_tool,
     delete_corpus_tool,
     import_document_tool,
-    list_files_tool
+    list_files_tool,
+    delete_file_tool,
     
 )

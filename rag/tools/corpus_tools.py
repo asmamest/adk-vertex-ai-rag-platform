@@ -424,6 +424,108 @@ def list_rag_files(
             "message": f"Failed to list files: {str(e)}"
         }
         
+def get_rag_file(
+    corpus_id: str,
+    file_id: str
+) -> Dict[str, Any]:
+    """
+    Gets details of a specific RAG file in a corpus.
+    
+    Args:
+        corpus_id: The ID of the corpus
+        file_id: The ID of the file to get
+    
+    Returns:
+        A dictionary containing the file details:
+            - status: "success" or "error"
+            - corpus_id: The ID of the corpus
+            - file: Detailed information about the file
+            - error_message: Present only if an error occurred
+    """
+    try:
+        # Construct full file name
+        file_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}/ragFiles/{file_id}"
+        
+        # Get the file
+        file = rag.get_file(name=file_name)
+        
+        # Extract file details
+        file_details = {
+            "id": file_id,
+            "name": file.name,
+            "display_name": file.display_name if hasattr(file, "display_name") else None,
+            "description": file.description if hasattr(file, "description") else None,
+            "source_uri": file.source_uri if hasattr(file, "source_uri") else None,
+            "create_time": str(file.create_time) if hasattr(file, "create_time") else None,
+            "update_time": str(file.update_time) if hasattr(file,"update_time") else None
+        }
+        
+        # Include raw API response data for transparency 
+        raw_data = {}
+        if hasattr(file, "to_dict"):
+            raw_data= file.to_dict()
+        elif hasattr(file, "__dict__"):
+            raw_data = {k: v for k, v in file.__dict__.items() if not k.startswitch('_')}
+        
+        if raw_data:
+            file_details["raw_api_data"] = raw_data
+            
+        return {
+            "status": "success",
+            "corpus_id": corpus_id,
+            "file": file_details,
+            "message": f"Successfully retrieved file '{file_id}' from corpus '{corpus_id}'"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "corpus_id": corpus_id,
+            "file_id": file_id,
+            "error_message": str(e),
+            "message": f"Failed to retrieve file: {str(e)}"
+        }
+        
+        
+def delete_rag_file(
+    corpus_id: str,
+    file_id: str
+) -> Dict[str, Any]:
+    """
+    Deletes a RAG file from a corpus.
+    
+    Args:
+        corpus_id: The ID of the corpus
+        file_id: The ID of the file to delete
+        
+    Returns:
+        A dictionary containing the deletion result:
+            - status: "success" or "error"
+            - corpus_id: The ID of the corpus
+            - file_id: The ID of the deleted file
+            - error_message: Present only if an error occurred 
+    """
+    try: 
+        # Construct full file name
+        file_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}/ragFiles/{file_id}"
+        # Delete the file 
+        rag.delete_file(name=file_name)
+        
+        return {
+            "status": "success",
+            "corpus_id": corpus_id,
+            "file_id": file_id,
+            "message": f"Successfully deleted file '{file_id}' from corpus '{corpus_id}'"
+        }
+        
+    except Exception as e : 
+        return {
+            "status": "error",
+            "corpus_id": corpus_id,
+            "file_id": file_id,
+            "error_message": str(e),
+            "message": f"Failed to delete file: {str(e)}"
+        }  
+    
     
 # Create FunctionTools from the functions for the RAG corpus management tools
 create_corpus_tool = FunctionTool(create_rag_corpus)
@@ -435,3 +537,5 @@ import_document_tool = FunctionTool(import_document_to_corpus)
 
 # Create FunctionTools from the functions for the RAG file management tools 
 list_files_tool = FunctionTool(list_rag_files)
+get_file_tool = FunctionTool(get_rag_file)
+delete_file_tool = FunctionTool(delete_rag_file)

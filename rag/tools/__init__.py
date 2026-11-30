@@ -10,7 +10,14 @@ from .corpus_tools import (
     get_corpus_tool,
     delete_corpus_tool,
     import_document_tool,
+    
+    # File management tools
+    
     list_files_tool,
+    get_file_tool,
     delete_file_tool,
     
+    # Query tools
+    query_rag_corpus_tool,
+    search_all_corpora_tool,
 )

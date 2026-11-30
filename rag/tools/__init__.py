@@ -8,4 +8,6 @@ from .corpus_tools import (
     update_corpus_tool,
     list_corpus_tool,
     get_corpus_tool,
+    delete_corpus_tool,
+    
 )

@@ -281,7 +281,39 @@ def get_rag_corpus(corpus_id: str) -> Dict[str, Any]:
         }
         
                 
+def delete_rag_corpus(corpus_id: str) -> Dict[str, Any]:
+    """
+    Deletes a RAG corpus.
     
+    Args:
+        corpus_id: The ID of the corpus to delete
+        
+    Returns:
+        A dictionary containing the deletion result:
+            - status: "success" or "error" 
+            - corpus_id: The ID of the deleted corpus 
+            - error_message: Present only if an error occurred
+    """
+    try:
+        # Construct full corpus name
+        corpus_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}"
+        
+        # Delete the corpus 
+        rag.delete_corpus(name=corpus_name)
+        
+        return {
+            "status": "success",
+            "corpus_id": corpus_id,
+            "message": f"Successfully deleted RAG corpus '{corpus_id}'"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "corpus_id": corpus_id,
+            "error_message": str(e),
+            "message": f"Failed to delete RAG corpus: {str(e)}"
+        }
+       
         
     
 # Create FunctionTools from the functions for the RAG corpus management tools
@@ -289,4 +321,4 @@ create_corpus_tool = FunctionTool(create_rag_corpus)
 update_corpus_tool = FunctionTool(update_rag_corpus)
 list_corpus_tool = FunctionTool(list_rag_corpora)
 get_corpus_tool = FunctionTool(get_rag_corpus)
-    
+delete_corpus_tool = FunctionTool(delete_rag_corpus)

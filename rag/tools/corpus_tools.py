@@ -359,7 +359,70 @@ def import_document_to_corpus(
             "message": f"Failed to import document: {str(e)}"
         }
     
-       
+# RAG File Management Functions 
+def list_rag_files(
+    corpus_id: str,
+    page_size: Optional[int] = None,
+    page_token: Optional[int] = None
+)-> Dict[str, Any]:
+    """
+    Lists all RAG in a corpus.
+    
+    Args:
+        corpus_id: The ID of the corpus to list files from 
+        page_size: Maximum number of files to return (default: 50)
+        page_token: Token for pagination
+    
+    Returns:
+        A dictionary containing the list of files :
+            - status: "success" or "error"
+            - corpus_id: The ID of the corpus
+            - files: List of file objects
+            - count: Number of files found 
+            - next_page_token: Token for the next page (if any)
+            - error_message: Present only if an error occurred 
+    """
+    if page_size is None:
+        page_size = RAG_DEFAULT_PAGE_SIZE
+    try:
+        # Construct full corpus name 
+        corpus_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}"
+        
+        # List files
+        response = rag.list_files(
+            corpus_name=corpus_name,
+            page_size=page_size,
+            page_token=page_token
+        )
+        
+        # Process files
+        files =[]
+        for file in response.rag_files:
+            file_id = file.name.split("/")[-1]
+            files.append({
+                "id": file_id,
+                "name": file.name,
+                "display_name": file.display_name if hasattr(file, "display_name") else None,
+                "description": file.description if hasattr(file, "description") else None,
+                "source_uri": file.source_uri if hasattr(file, "source_uri") else None,
+                "create_time": str(file.create_time) if hasattr(file, "create_time") else None,
+                "update_time": str(file.update_time) if hasattr(file, "update_time") else None
+            })
+        return {
+            "status": "success",
+            "corpus_id": corpus_id,
+            "files": files,
+            "count": len(files),
+            "next_page_token": response.next_page_token if hasattr(response, "next_page_token") else None,
+            "message": f"Found {len(files)} file(s) in corpus '{corpus_id}'"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "corpus_id": corpus_id,
+            "error_message": str(e),
+            "message": f"Failed to list files: {str(e)}"
+        }
         
     
 # Create FunctionTools from the functions for the RAG corpus management tools
@@ -369,3 +432,6 @@ list_corpus_tool = FunctionTool(list_rag_corpora)
 get_corpus_tool = FunctionTool(get_rag_corpus)
 delete_corpus_tool = FunctionTool(delete_rag_corpus)
 import_document_tool = FunctionTool(import_document_to_corpus)
+
+# Create FunctionTools from the functions for the RAG file management tools 
+list_files_tool = FunctionTool(list_rag_files)

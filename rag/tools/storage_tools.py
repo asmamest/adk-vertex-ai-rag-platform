@@ -297,6 +297,95 @@ def list_blobs_in_bucket(
             "message": f"An unexpected error occurred: {str(e)}"
         }
 
+def upload_file_to_gcs(
+    tool_context: ToolContext,
+    bucket_name: str,
+    file_artifact_name: str,
+    destination_blob_name: Optional[str] = None,
+    content_type: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Uploads a file from ADK artifacts to a Google Cloud Storage bucket.
+    
+    Args:
+        tool_context: The tool context for ADK
+        bucket_name: The name of the GCS bucket to upload to
+        file_artifact_name: The name of the artifact file in the ADK session
+        destination_blob_name: The name to give the file in GCS (defaults to artifact name)
+        content_type: The content type of the file (defaults to PDF)
+        
+    Returns:
+        A dictionary containing the upload status and details
+    """
+    if content_type is None:
+        content_type = GCS_DEFAULT_CONTENT_TYPE
+    try:
+        # Check if user_content contains a PDF attachment
+        if (hasattr(tool_context, "user_content") and 
+            tool_context.user_content and 
+            tool_context.user_content.parts):
+            
+            # Look for any file in parts
+            file_data = None
+            for part in tool_context.user_content.parts:
+                if hasattr(part, "inline_data") and part.inline_data:
+                    if part.inline_data.mime_type.startswith("application/"):
+                        file_data = part.inline_data.data
+                        break
+            
+            if file_data:
+                # We found file data in the user message
+                if not destination_blob_name:
+                    destination_blob_name = file_artifact_name
+                    if content_type == "application/pdf" and not destination_blob_name.lower().endswith(".pdf"):
+                        destination_blob_name += ".pdf"
+                
+                # Upload to GCS
+                client = storage.Client(project=PROJECT_ID)
+                bucket = client.bucket(bucket_name)
+                blob = bucket.blob(destination_blob_name)
+                
+                blob.upload_from_string(
+                    data=file_data,
+                    content_type=content_type
+                )
+                
+                # Generate a URL
+                try:
+                    url = blob.public_url
+                except:
+                    url = f"gs://{bucket_name}/{destination_blob_name}"
+                
+                return {
+                    "status": "success",
+                    "bucket": bucket_name,
+                    "filename": destination_blob_name,
+                    "gcs_uri": f"gs://{bucket_name}/{destination_blob_name}",
+                    "size_bytes": len(file_data),
+                    "content_type": content_type,
+                    "url": url,
+                    "message": f"Successfully uploaded file to gs://{bucket_name}/{destination_blob_name}"
+                }
+        
+        # If no file found in user content, return error
+        return {
+            "status": "error",
+            "message": "No file found in the current message. Please upload a file and try again.",
+            "details": "Files must be attached directly to the current message."
+        }
+    except GoogleAPIError as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"Failed to upload file: {str(e)}"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"An unexpected error occurred: {str(e)}"
+        }
+
 
 
 # Create FunctionTools from the functions
@@ -304,3 +393,4 @@ create_bucket_tool = FunctionTool(create_gcs_bucket)
 list_buckets_tool = FunctionTool(list_gcs_buckets)
 get_bucket_details_tool = FunctionTool(get_bucket_details)
 list_blobs_tool = FunctionTool(list_blobs_in_bucket)
+upload_file_gcs_tool = FunctionTool(upload_file_to_gcs)

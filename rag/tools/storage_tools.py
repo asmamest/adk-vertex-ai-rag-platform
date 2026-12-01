@@ -55,4 +55,53 @@ def create_gcs_bucket(
     try:
         # Initialize the client
         client = storage.Client(project= PROJECT_ID)
-    
+        
+        # Check if the bucket already exists
+        try:
+            if client.lookup_bucket(bucket_name):
+                return {
+                    "status": "error",
+                    "message": f"Bucket {bucket_name} already exists"
+                }
+        except Exception:
+            # Bucket doesn't exist, continue with creation
+            pass
+        
+        # Create the bucket
+        bucket = client.bucket(bucket_name)
+        bucket.storage_class = storage_class
+        bucket = client.create_bucket(bucket, location=location)
+        
+        # Save the bucket name in state for easy reference later
+        if hasattr(tool_context, "state"):
+            tool_context.state["last_bucket_name"] = bucket_name
+            
+        # Return success message with details 
+        result = {
+            "status": "success",
+            "bucket_name": bucket_name,
+            "self_link": f"https://storage.googleapis.com/{bucket_name}",
+            "storage_class": bucket.storage_class,
+            "location": bucket.location,
+            "message": f"Successfully created bucket '{bucket_name}' in location '{location}'"
+        }
+        
+        return result
+    except GoogleAPIError as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"Failed to create bucket: {str(e)}"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"An unexpected error occurred: {str(e)}"
+        }
+        
+        
+
+
+# Create FunctionTools from the functions
+create_bucket_tool = FunctionTool(create_gcs_bucket)

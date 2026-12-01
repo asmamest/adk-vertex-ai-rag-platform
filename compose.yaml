@@ -1,0 +1,16 @@
+services:
+  rag-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: adk-vertex-ai-rag-platform:latest
+    ports:
+      - "${ADK_PORT:-8000}:8000"
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-us-central1}
+    # Uses host Application Default Credentials. Run
+    # `gcloud auth application-default login` before starting the container.
+    volumes:
+      - ${HOME}/.config/gcloud:/home/app/.config/gcloud:ro
+    restart: unless-stopped

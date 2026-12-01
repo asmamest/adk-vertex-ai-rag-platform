@@ -1,0 +1,13 @@
+# Keep local credentials, virtual environments, caches, and VCS metadata
+# out of the Docker build context.
+.git
+.gitignore
+.venv
+venv
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.config/
+.DS_Store

@@ -26,6 +26,6 @@ from .storage_tools import(
     create_bucket_tool,
     list_buckets_tool,
     get_bucket_details_tool,
-    
+    list_blobs_tool,
     
 )

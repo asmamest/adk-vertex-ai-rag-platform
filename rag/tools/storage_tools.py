@@ -152,7 +152,76 @@ def list_gcs_buckets(
             "message": f"An unexpected error occurred: {str(e)}"
         }
 
+def get_bucket_details(
+    bucket_name: str
+) -> Dict[str, Any]:
+    """
+    Gets detailed information about a specific GCS bucket, including a list of all files (blobs).
+    
+    Args:
+        bucket_name: The name of the bucket to get details for
+        
+    Returns:
+        A dictionary containing the bucket details and a list of files
+    """
+    try:
+        # Initialize the client
+        client = storage.Client(project=PROJECT_ID)
+        
+        # Get the bucket
+        bucket = client.get_bucket(bucket_name)
+        
+        # List all blobs in the bucket
+        blobs = client.list_blobs(bucket_name)
+        blob_list = []
+        for blob in blobs:
+            blob_list.append({
+                "name": blob.name,
+                "size": blob.size,
+                "content_type": blob.content_type,
+                "updated": blob.updated.isoformat() if blob.updated else None,
+                "gcs_uri": f"gs://{bucket_name}/{blob.name}",
+                "public_url": f"https://storage.googleapis.com/{bucket_name}/{blob.name}"
+            })
+        
+        # Return detailed information
+        return {
+            "status": "success",
+            "bucket": {
+                "name": bucket.name,
+                "id": bucket.id,
+                "project_number": bucket.project_number,
+                "location": bucket.location,
+                "location_type": bucket.location_type,
+                "storage_class": bucket.storage_class,
+                "created": bucket.time_created.isoformat() if bucket.time_created else None,
+                "updated": bucket.updated.isoformat() if hasattr(bucket, "updated") and bucket.updated else None,
+                "versioning_enabled": bucket.versioning_enabled,
+                "labels": bucket.labels,
+                "requester_pays": bucket.requester_pays,
+                "self_link": f"https://storage.googleapis.com/{bucket_name}",
+                "etag": bucket.etag,
+                "files": blob_list,
+                "file_count": len(blob_list)
+            },
+            "message": f"Successfully retrieved details and {len(blob_list)} file(s) for bucket '{bucket_name}'"
+        }
+    except GoogleAPIError as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"Failed to get bucket details: {str(e)}"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"An unexpected error occurred: {str(e)}"
+        }
+
+
 
 # Create FunctionTools from the functions
 create_bucket_tool = FunctionTool(create_gcs_bucket)
 list_buckets_tool = FunctionTool(list_gcs_buckets)
+get_bucket_details_tool = FunctionTool(get_bucket_details)

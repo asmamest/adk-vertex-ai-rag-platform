@@ -25,5 +25,7 @@ from .corpus_tools import (
 from .storage_tools import(
     create_bucket_tool,
     list_buckets_tool,
+    get_bucket_details_tool,
+    
     
 )

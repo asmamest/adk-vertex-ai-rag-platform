@@ -100,8 +100,59 @@ def create_gcs_bucket(
             "message": f"An unexpected error occurred: {str(e)}"
         }
         
+def list_gcs_buckets(
+    prefix: Optional[str] = None,
+    max_results: Optional[int] = None
+)        -> Dict[str, Any]:
+    """
+    Lists Google Cloud Storage buckets in the configured project.
+    
+    Args: 
+        prefix: Optional prefix to filter buckets by name
+        max_results: Maximum number of results to return (default: 50)
         
+    Returns: 
+        A dictionary containing the list of buckets
+    """
+    
+    if max_results is None:
+        max_results = GCS_LIST_BUCKETS_MAX_RESULTS
+    try:
+        # Initialize the client
+        client = storage.Client(project=PROJECT_ID)
+        
+        # List the buckets with optional filtering
+        bucket_iterator = client.list_buckets(prefix=prefix, max_results=max_results)
+        
+        bucket_list = []
+        for bucket in bucket_iterator:
+            bucket_list.append({
+                "name": bucket.name,
+                "location": bucket.location,
+                "storage_class": bucket.storage_class,
+                "created": bucket.time_created.isoformat() if bucket.time_created else None,
+                "updated": bucket.updated.isoformat() if hasattr(bucket, "updated") and bucket.updated else None
+            })
+        return {
+            "status": "success",
+            "buckets": bucket_list,
+            "count": len(bucket_list),
+            "message": f"Found {len(bucket_list)} bucket(s)" + (f" with prefix '{prefix}'" if prefix else "")
+        }
+    except GoogleAPIError as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"Failed to list buckets: {str(e)}"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "message": f"An unexpected error occurred: {str(e)}"
+        }
 
 
 # Create FunctionTools from the functions
 create_bucket_tool = FunctionTool(create_gcs_bucket)
+list_buckets_tool = FunctionTool(list_gcs_buckets)
